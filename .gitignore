@@ -1,0 +1,16 @@
+target/
+**/target/
+*.tgz
+*.bak
+*.bak-*
+*.png
+__pycache__/
+*.pyc
+.env
+*.env
+*token*.txt
+*credentials*
+agent-sessions/
+agent-audit.log
+*.gguf
+*.safetensors

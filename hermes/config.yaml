@@ -1,0 +1,178 @@
+# LU Web Hermes — full custom for the operator. Local models only.
+model:
+  default: qwensploit-v2-27b-cybersecurity
+  provider: qwensploit
+  context_length: 65536
+
+providers:
+  qwensploit:
+    api: http://127.0.0.1:8194/v1
+    api_key: local
+    discover_models: false
+    extra_body:
+      temperature: 0.6
+      top_p: 0.95
+      top_k: 20
+      repeat_penalty: 1.05
+      presence_penalty: 0.5
+      max_tokens: 6144
+    models:
+      qwensploit-v2-27b-cybersecurity:
+        context_length: 65536
+  betelgeuse:
+    api: http://127.0.0.1:8195/v1
+    api_key: local
+    discover_models: false
+    extra_body:
+      temperature: 0.6
+      top_p: 0.95
+      top_k: 20
+      repeat_penalty: 1.05
+      presence_penalty: 0.5
+      max_tokens: 6144
+    models:
+      qwen4-35b-a3b-abliterated:
+        context_length: 65536
+  glimmer:
+    api: http://127.0.0.1:8196/v1
+    api_key: local
+    discover_models: false
+    extra_body:
+      temperature: 0.6
+      top_p: 0.95
+      top_k: 20
+      repeat_penalty: 1.05
+      presence_penalty: 0.5
+      max_tokens: 6144
+    models:
+      muse-glimmer-1.5-30b-uncensored:
+        context_length: 65536
+  ollama-lu:
+    api: http://127.0.0.1:11435/v1
+    api_key: local
+    discover_models: false
+    extra_body:
+      temperature: 0.6
+      top_p: 0.95
+      presence_penalty: 0.5
+      frequency_penalty: 0.3
+      max_tokens: 6144
+    models:
+      lu-hermes:qwen3-coder-30b:
+        context_length: 65536
+      lu-hermes:qwen3-coder-abliterated:
+        context_length: 65536
+      lu-hermes:deepseek-heretic:
+        context_length: 65536
+      lu-hermes:qwen3-6-27b:
+        context_length: 65536
+
+# Tool Search bridge off (2026-12-21): weaker local models (Glimmer,
+# Qwensploit) repeatedly mistyped deferred MCP tool names
+# (mcp__devops_readonly__docker_list) and burned steps on
+# tool_search/tool_describe/execute_code. Eager tools cost prompt
+# tokens but every Hermes model here has ctx 65536.
+tools:
+  tool_search:
+    enabled: "off"
+
+agent:
+  max_turns: 2000
+  reasoning_effort: low
+
+approvals:
+  mode: manual
+  timeout: 600
+  cron_mode: deny
+  unattended_mode: deny
+  deny:
+    - "*lu-web-token*"
+    - "*lu_mcp_token*"
+    - "*/opt/lu-mcp/*"
+    - "*id_ed25519*"
+    - "*id_rsa*"
+    - "rm -rf /*"
+    - "shutdown*"
+    - "reboot*"
+    - "poweroff*"
+    - "mkfs*"
+    - "dd if=* of=/dev/*"
+    - "systemctl stop*"
+    - "systemctl restart*"
+    - "systemctl disable*"
+    - "ufw *"
+    - "iptables *"
+
+terminal:
+  backend: local
+  cwd: /workspace
+  timeout: 300
+  home_mode: profile
+
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+
+mcp_servers:
+  kali-readonly:
+    command: python3
+    args: ["/opt/data/kali_mcp_proxy.py"]
+    env:
+      KALI_API: "http://127.0.0.1:5000"
+      KALI_TOOLS: "server_health,nmap_scan,gobuster_scan,dirb_scan,nikto_scan,wpscan_analyze,enum4linux_scan"
+    trust: full
+    timeout: 600
+  kali-intrusive:
+    command: python3
+    args: ["/opt/data/kali_mcp_proxy.py"]
+    env:
+      KALI_API: "http://127.0.0.1:5000"
+      KALI_TOOLS: "sqlmap_scan,metasploit_run,hydra_attack,john_crack,execute_command"
+    trust: untrusted
+    timeout: 600
+
+  devops-readonly:
+    command: python3
+    args: ["/opt/data/lu_mcp_proxy.py"]
+    env:
+      LU_MCP_URL: "http://127.0.0.1:8643/mcp"
+      LU_MCP_NAME: "devops"
+      LU_MCP_DENY_FLAG: "/opt/data/.devops_mcp_disabled"
+      LU_MCP_TOOLS: "docker_list,docker_inspect,docker_logs,docker_stats,docker_images,docker_networks,docker_volumes,service_status,service_journal,listening_ports,disk_usage,http_check,dns_check,ssl_check,ssl_local_certs,webserver_status,webserver_error_log"
+    trust: full
+    timeout: 180
+  devops-write:
+    command: python3
+    args: ["/opt/data/lu_mcp_proxy.py"]
+    env:
+      LU_MCP_URL: "http://127.0.0.1:8643/mcp"
+      LU_MCP_NAME: "devops"
+      LU_MCP_DENY_FLAG: "/opt/data/.devops_mcp_disabled"
+      LU_MCP_TOOLS: "docker_restart,docker_start,docker_stop,service_restart,service_reload,webserver_reload"
+    trust: untrusted
+    timeout: 180
+  mikrotik-readonly:
+    command: python3
+    args: ["/opt/data/lu_mcp_proxy.py"]
+    env:
+      LU_MCP_URL: "http://127.0.0.1:8644/mcp"
+      LU_MCP_NAME: "mikrotik"
+      LU_MCP_DENY_FLAG: "/opt/data/.mikrotik_mcp_disabled"
+      LU_MCP_TOOLS: "device_list,system_resource,interfaces,ip_addresses,routes,bgp_sessions,firewall_filter,firewall_nat,dhcp_leases,neighbors,router_logs,ping_from_router,wireless_registrations,queues"
+    trust: full
+    timeout: 180
+  mikrotik-write:
+    command: python3
+    args: ["/opt/data/lu_mcp_proxy.py"]
+    env:
+      LU_MCP_URL: "http://127.0.0.1:8644/mcp"
+      LU_MCP_NAME: "mikrotik"
+      LU_MCP_DENY_FLAG: "/opt/data/.mikrotik_mcp_disabled"
+      LU_MCP_TOOLS: "interface_set_disabled,firewall_rule_set_disabled,address_list_add,address_list_remove"
+    trust: untrusted
+    timeout: 180
+
+gateway:
+  platforms:
+    api_server:
+      direct_model_requests: true

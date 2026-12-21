@@ -1,0 +1,11 @@
+[Unit]
+Description=Muse Glimmer 1.5 30B ctx65536 no-vision for Hermes (localhost only)
+After=network.target
+
+[Service]
+ExecStart=/opt/muse-glimmer-hermes/run-server.sh
+Restart=no
+Environment=TZ=Asia/Jakarta
+
+[Install]
+WantedBy=multi-user.target

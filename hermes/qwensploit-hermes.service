@@ -1,0 +1,11 @@
+[Unit]
+Description=Qwensploit V2 27B ctx65536 no-vision for Hermes (localhost only)
+After=network.target
+
+[Service]
+ExecStart=/opt/qwensploit-hermes/run-server.sh
+Restart=no
+Environment=TZ=Asia/Jakarta
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# Derived Hermes variant of deepseek-heretic:latest (2026-12-21): real ctx 65536 +
+# anti-repetition sampling. Create/refresh:
+#   OLLAMA_HOST=127.0.0.1:11435 ollama create lu-hermes:deepseek-heretic -f deepseek-heretic.Modelfile
+FROM deepseek-heretic:latest
+PARAMETER num_ctx 65536
+PARAMETER temperature 0.6
+PARAMETER top_p 0.95
+PARAMETER top_k 20
+PARAMETER repeat_penalty 1.05
+PARAMETER repeat_last_n 256
+PARAMETER presence_penalty 0.5
+PARAMETER num_predict 6144

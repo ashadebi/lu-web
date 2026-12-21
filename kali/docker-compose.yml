@@ -1,0 +1,41 @@
+# LU Web Agent — Kali MCP container (your-server: /opt/lu-kali/)
+# API (kali-server-mcp, Flask, NO auth) published on host localhost only.
+# MCP stdio bridge is run on demand: docker exec -i lu-kali mcp-server --server http://localhost:5000
+services:
+  lu-kali:
+    build: .
+    image: lu-kali:latest
+    container_name: lu-kali
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Jakarta
+    command: ["kali-server-mcp", "--ip", "0.0.0.0", "--port", "5000"]
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - /opt/lu-web/agent-workspace/kali-work:/work
+    networks:
+      - lu-kali-net
+    cap_drop:
+      - ALL
+    # NET_RAW only, proven necessary: nmap_scan default (-sV) opens a raw
+    # SYN socket; under cap_drop ALL alone it fails with "Couldn't open a
+    # raw socket. Error: (1) Operation not permitted". See Dockerfile for
+    # why the nmap file capabilities are stripped (avoids needing NET_ADMIN).
+    cap_add:
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
+    cpus: 8
+    mem_limit: 16g
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  lu-kali-net:
+    name: lu-kali-net
+    driver: bridge

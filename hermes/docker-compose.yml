@@ -1,0 +1,22 @@
+# LU Web Hermes Agent — isolated container, localhost API only.
+# Image built from pinned NousResearch/hermes-agent commit 091e37da
+# (see README). Data home on host: /opt/lu-hermes/data -> /opt/data.
+services:
+  hermes:
+    image: lu-hermes-agent:091e37da
+    container_name: lu-hermes
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /opt/lu-hermes/data:/opt/data
+      - /opt/lu-web/agent-workspace:/workspace
+    environment:
+      - TZ=Asia/Jakarta
+      - HERMES_UID=0
+      - HERMES_GID=0
+      - API_SERVER_ENABLED=true
+      - API_SERVER_HOST=127.0.0.1
+      - API_SERVER_PORT=8642
+    command: ["gateway", "run"]
+    mem_limit: 16g
+    cpus: 8

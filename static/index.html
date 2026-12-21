@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LU Web — Local AI Studio</title>
+<style>
+:root{--bg:#0d0f14;--panel:#151923;--panel2:#1b2130;--line:#262e42;--text:#e8ecf4;--muted:#8b96b0;--acc:#7c5cff;--acc2:#00c2a8;--danger:#ff5c7a}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+#side{width:220px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;gap:4px}
+.logo{font-size:20px;font-weight:800;padding:4px 8px 2px}.logo span{color:var(--acc)}
+.sub{color:var(--muted);font-size:11px;padding:0 8px 14px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--muted);font-weight:600;font-size:14px}
+.nav:hover{background:var(--panel2);color:var(--text)}.nav.on{background:linear-gradient(90deg,#2a2150,#1b2130);color:#fff}
+#side .foot{margin-top:auto;font-size:11px;color:var(--muted);padding:8px;line-height:1.6}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+.view{display:none;flex:1;flex-direction:column;min-height:0}.view.on{display:flex}
+.bar{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.bar h2{margin:0;font-size:16px}
+select,input,textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit}
+textarea{width:100%;resize:vertical}
+button{background:var(--acc);border:0;color:#fff;padding:9px 16px;border-radius:9px;font-weight:700;cursor:pointer;font-size:13px}
+button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:var(--danger)}button:disabled{opacity:.5;cursor:wait}
+#msgs{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:820px;padding:12px 16px;border-radius:14px;line-height:1.55;font-size:14px;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:#2a2150}
+.msg.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+.msg pre{background:#0a0c11;padding:12px;border-radius:9px;overflow-x:auto;white-space:pre}
+.msg code{background:#0a0c11;padding:1px 5px;border-radius:5px;font-size:12.5px}
+.composer{display:flex;gap:10px;padding:14px 18px;border-top:1px solid var(--line);background:var(--panel)}
+.composer textarea{flex:1;height:46px}
+.tabs{display:flex;gap:6px;padding:12px 18px 0;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:999px;background:var(--panel2);color:var(--muted);cursor:pointer;font-weight:700;font-size:13px;border:1px solid var(--line)}
+.tab.on{background:var(--acc);color:#fff}
+.pane{display:none;overflow-y:auto;padding:18px}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}#side{width:64px}.nav span,.logo,.sub,#side .foot{display:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin:0 0 12px;font-size:14px}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;font-weight:700}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.result img,.result video{max-width:100%;border-radius:12px;border:1px solid var(--line)}
+.result audio{width:100%}
+.hint{color:var(--muted);font-size:12px;line-height:1.6}
+.statusline{font-size:13px;color:var(--acc2);min-height:20px;margin-top:10px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:18px;overflow-y:auto}
+.gal .item{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gal img,.gal video{width:100%;height:150px;object-fit:cover;display:block;background:#000}
+.gal .meta{padding:8px 10px;font-size:11px;color:var(--muted);word-break:break-all}
+.gal audio{width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+.badge{background:#123b34;color:var(--acc2);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge.off{background:#2a2f3d;color:var(--muted)}
+#gate{position:fixed;inset:0;background:rgba(5,6,10,.92);display:none;align-items:center;justify-content:center;z-index:50}
+#gate .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:360px;max-width:92vw}
+#mic{width:110px;height:110px;border-radius:50%;font-size:40px;margin:18px auto;display:block}
+#mic.live{background:var(--danger);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.center{text-align:center}
+#agentTrace{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;min-height:0}
+#agentBody{flex:1;display:flex;min-height:0;position:relative}
+#agentCenter{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#agentSide{width:380px;flex:none;overflow-y:auto;padding:14px 16px;border-left:1px solid var(--line);background:var(--panel)}
+#agentSide.hide{display:none}
+#agentSide .card{margin-bottom:12px}
+@media(max-width:900px){#agentSide{position:absolute;right:0;top:0;bottom:0;width:min(88vw,380px);z-index:30;box-shadow:-8px 0 24px rgba(0,0,0,.5)}}
+.ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;max-width:960px}
+.ev .tag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ev.tool{border-left:3px solid var(--acc)} .ev.result{border-left:3px solid var(--acc2)}
+.ev.approval{border-left:3px solid #ffb020;background:#241d10}
+.ev.final{border-left:3px solid var(--acc2);background:#10201c}
+.ev.error{border-left:3px solid var(--danger)}
+.ev pre{background:#0a0c11;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre-wrap;font-size:12px}
+.autoOn{color:#ffb020;font-weight:800}
+#agentApprovalBar{display:none;flex-direction:column;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:2px solid #ffb020;background:#241d10}
+#agentApprovalBar.show{display:flex}
+#agentApprovalInfo{font-size:13px;line-height:1.5;max-height:96px;overflow-y:auto;word-break:break-word}
+#agentApprovalInfo pre{background:#0a0c11;padding:8px;border-radius:8px;white-space:pre-wrap;font-size:12px;margin:6px 0 0}
+#agentApprovalBtns{display:flex;gap:12px}
+#agentApprovalBtns button{flex:1;min-height:54px;font-size:16px;border-radius:12px}
+#attachBar{display:none;align-items:center;gap:10px;padding:10px 18px 0;background:var(--panel)}
+#attachBar img{height:56px;border-radius:9px;border:1px solid var(--line)}
+.msg img.chatimg{max-width:320px;border-radius:10px;display:block;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="gate"><div class="box">
+  <div class="logo">LU <span>Web</span></div>
+  <p class="hint">Enter the access token (stored on the server at <code>/root/lu-web-token.txt</code>). It is saved only in this browser.</p>
+  <input id="tokenIn" type="password" placeholder="Access token" style="width:100%">
+  <button id="tokenBtn" style="width:100%;margin-top:12px">Unlock</button>
+  <p class="hint" id="gateErr"></p>
+</div></div>
+
+<nav id="side">
+  <div class="logo">LU <span>Web</span></div>
+  <div class="sub">Local AI studio · your-server</div>
+  <div class="nav on" data-v="chat">💬 <span>Chat</span></div>
+  <div class="nav" data-v="agent">🤖 <span>Agent</span></div>
+  <div class="nav" data-v="create">🎨 <span>Create</span></div>
+  <div class="nav" data-v="voice">🎙️ <span>Voice</span></div>
+  <div class="nav" data-v="gallery">🖼️ <span>Gallery</span></div>
+  <div class="nav" data-v="models">🧩 <span>Models</span></div>
+  <div class="nav" data-v="status">📊 <span>Status</span></div>
+  <div class="foot" id="sideStat">…</div>
+</nav>
+
+<div id="main">
+  <!-- CHAT -->
+  <section class="view on" id="v-chat">
+    <div class="bar"><h2>Chat</h2><select id="chatModel"></select>
+      <span id="loadedDot" class="hint" title="Model loaded in VRAM">○</span>
+      <button class="ghost" id="loadBtn" title="Load model into VRAM now">Load</button>
+      <label style="margin:0">Ctx <select id="ctxSel">
+        <option value="4096">4K</option><option value="8192" selected>8K</option>
+        <option value="16384">16K</option><option value="32768">32K</option></select></label>
+      <label style="margin:0" title="Free ComfyUI VRAM before chat so the model fits fully on GPU">
+        <input type="checkbox" id="autoFree" checked> Auto-free VRAM</label>
+      <label style="margin:0">Temp <input id="temp" type="number" step="0.1" min="0" max="2" value="0.7" style="width:64px"></label>
+      <span id="speedStat" class="hint"></span>
+      <button class="ghost" id="sysBtn">System prompt</button>
+      <button class="ghost" id="clearBtn">New chat</button></div>
+    <div id="sysBox" style="display:none;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)">
+      <textarea id="sysPrompt" rows="3">You are a helpful assistant running fully locally.</textarea></div>
+    <div id="msgs"></div>
+    <div id="attachBar"><img id="attachPrev" alt="attached image">
+      <span class="hint" id="attachName"></span>
+      <button class="ghost" id="attachClear">✖ Remove</button></div>
+    <div class="composer">
+      <button class="ghost" id="attachBtn" title="Attach image (vision models: Muse Glimmer / Qwensploit)" style="display:none">📎 Image</button>
+      <input id="attachFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+      <textarea id="chatIn" placeholder="Message… (Enter to send, Shift+Enter for newline)"></textarea>
+      <button id="sendBtn">Send</button><button class="danger" id="stopBtn" style="display:none">Stop</button>
+    </div>
+  </section>
+
+  <!-- AGENT -->
+  <section class="view" id="v-agent">
+    <div class="bar"><h2>Agent</h2>
+      <select id="agentEngine" title="Engine: LU Native atau Hermes Agent">
+        <option value="native">LU Native</option>
+        <option value="hermes">Hermes</option></select>
+      <select id="agentModel"></select>
+      <label style="margin:0" title="MCP Kali Linux"><input type="checkbox" id="mcpKali" checked> 🛡 Kali</label>
+      <label style="margin:0" title="MCP DevOps docker/systemd/ssl/webserver"><input type="checkbox" id="mcpDevops" checked> 🛠 DevOps</label>
+      <label style="margin:0" title="MCP MikroTik RouterOS"><input type="checkbox" id="mcpMikrotik" checked> 📡 MikroTik</label>
+      <label style="margin:0">Max steps <input id="agentSteps" type="number" min="1" max="2000" value="200" style="width:76px" title="Maksimum step agent (1-2000, default 200)"></label>
+      <label style="margin:0" title="OFF: exec and write_file wait for your Approve/Reject. ON: fully autonomous.">
+        <input type="checkbox" id="agentAuto" checked> <span id="agentAutoLbl" class="autoOn">⚠ AUTO-APPROVE ON — fully autonomous</span></label>
+      <span class="hint" id="agentState"></span>
+      <button class="ghost" id="agentSideToggle" style="margin-left:auto" title="Tampil/sembunyi kolom kanan">☰ Panel</button></div>
+    <div id="agentBody">
+    <div id="agentCenter">
+    <div id="agentTrace"></div>
+    <div id="agentAudit" style="display:none;max-height:240px;overflow-y:auto;padding:0 18px 14px"></div>
+    <div id="agentApprovalBar">
+      <div id="agentApprovalInfo"></div>
+      <div id="agentApprovalBtns">
+        <button id="agentApproveBtn" onclick="agentApprove(true)">✔ Approve</button>
+        <button id="agentRejectBtn" class="danger" onclick="agentApprove(false)">✖ Reject</button>
+      </div>
+    </div>
+    </div>
+    <aside id="agentSide">
+      <textarea id="agentTask" rows="3" placeholder="Give the agent a task… e.g. Check GPU and disk, write a summary to report.md in the workspace, read it back and report."></textarea>
+      <div style="display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap">
+        <button id="agentRun">▶ Run agent</button>
+        <button class="danger" id="agentStop" style="display:none">Stop</button>
+        <select id="agentSessions" style="max-width:340px"><option value="">— past sessions —</option></select>
+        <button class="ghost" id="agentAuditBtn">Audit log</button>
+        <span class="hint" id="agentInfo"></span>
+      </div>
+      <div class="card" style="margin:12px 0"><h3>🧰 MCP per server</h3>
+        <p class="hint" id="toolModeInfo"></p>
+        <p class="hint">Toggle di header: <b>🛡 Kali</b> pentest, <b>🛠 DevOps</b>
+          docker/systemd/SSL/webserver, <b>📡 MikroTik</b> RouterOS. Read tool auto,
+          write/intrusif selalu approval. Semua mati = <b>⚡ Agent langsung</b>:
+          MCP dimatikan sungguhan sesi itu (native schema disembunyikan+ditolak,
+          Hermes proxy deny per server), agent kerja sendiri exec/file/web/memory/skills.</p></div>
+      <div id="devopsPanel" class="card" style="margin-bottom:12px"><h3>🛠 DevOps MCP</h3>
+        <p class="hint">Loading…</p></div>
+      <div id="mikrotikPanel" class="card" style="margin-bottom:12px"><h3>📡 MikroTik MCP</h3>
+        <p class="hint" id="mikrotikInfo">Loading…</p>
+        <div id="mikrotikDevices"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+          <input id="mtName" placeholder="nama device">
+          <input id="mtHost" placeholder="host/IP">
+          <input id="mtPort" type="number" placeholder="port (443/80)">
+          <input id="mtUser" placeholder="username">
+          <input id="mtPass" type="password" placeholder="password (kosong=tidak berubah)">
+          <select id="mtScheme"><option value="https">https</option><option value="http">http</option></select>
+          <label style="margin:0"><input type="checkbox" id="mtVerify" checked> verify TLS</label>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <button id="mtSave">Simpan device</button>
+          <button class="ghost" id="mtReload">Reload</button>
+          <span class="hint" id="mtStatus"></span>
+        </div>
+        <p class="hint">Password terenkripsi at-rest di server, tidak pernah ditampilkan lagi.</p>
+      </div>
+      <p class="hint">Tools: exec (workspace), read/write/list files (writes confined to agent workspace),
+        http_fetch, web_search, generate_image (FLUX), system_info, brain/memory
+        (SOUL/AGENTS/USER/TOOLS/MEMORY + log harian + memory_search).
+        Hard-blocked always: secrets/token/SSH keys, shutdown/reboot, mkfs/dd-to-device,
+        stopping other services, recursive delete outside workspace, firewall/SSH changes.
+        Every tool call is audit-logged. Kali MCP (container lu-kali): read-only scans follow
+        auto-approve; intrusive tools (sqlmap, hydra, john, metasploit, execute_command)
+        always need your approval — and so do scanner/login attempts via exec. Agent context auto-compacts (Qwensploit/Betelgeuse ctx 32768, Ollama 16384, Glimmer 8192 tight) so long tasks do not die on context overflow.</p>
+      <div id="kaliPanel" class="card" style="margin-bottom:12px"><h3>🛡 Security skills + Kali MCP</h3>
+        <p class="hint">Loading…</p></div>
+      <div id="brainPanel" class="card" style="margin-bottom:12px"><h3>🧠 Brain — memory · soul · agent · tools</h3>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <select id="brainFile"></select>
+          <span class="hint" id="brainMeta"></span>
+          <button class="ghost" id="brainReload">Reload</button>
+          <button id="brainSave">Simpan</button>
+          <span class="hint" id="brainStatus"></span>
+        </div>
+        <textarea id="brainContent" rows="10" spellcheck="false"
+          style="margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px"></textarea>
+        <div style="display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap">
+          <input id="brainSearchQ" placeholder="memory_search: cari di MEMORY/log/skills/sesi…" style="flex:1;min-width:220px">
+          <button class="ghost" id="brainSearchBtn">Cari</button>
+        </div>
+        <pre id="brainSearchOut" class="hint" style="white-space:pre-wrap;max-height:220px;overflow-y:auto;margin:8px 0 0"></pre>
+        <p class="hint">Brain dimuat ke system prompt tiap run Agent (cap per ctx backend).
+          SOUL/AGENTS/IDENTITY via agent selalu approval manusia; edit di sini langsung
+          tersimpan dengan backup. Rahasia ditolak server.</p>
+      </div>
+    <div id="hermesPanel" class="card"><h3>☤ Hermes engine</h3>
+        <p class="hint">Loading…</p></div>
+    </aside>
+    </div>
+  </section>
+
+  <!-- CREATE -->
+  <section class="view" id="v-create">
+    <div class="tabs" id="createTabs">
+      <div class="tab on" data-p="image">Image</div>
+      <div class="tab" data-p="character">Character</div>
+      <div class="tab" data-p="animate">Animate</div>
+      <div class="tab" data-p="t2v">Video (T2V)</div>
+      <div class="tab" data-p="music">Music</div>
+      <div class="tab" data-p="lipsync">Lipsync</div>
+    </div>
+
+    <div class="pane on" id="p-image"><div class="grid">
+      <div class="card"><h3>Text to Image</h3>
+        <label>Model</label><select id="imgModel" style="width:100%">
+          <option value="flux">FLUX.2 klein 4B — photoreal, 4 steps</option>
+          <option value="zimage">Z-Image base — 25 steps</option>
+          <option value="sdxl">SDXL Turbo — fastest</option></select>
+        <label>Prompt</label><textarea id="imgPrompt" rows="4">Photorealistic photograph of an Indonesian network engineer in a modern server room holding a yellow fiber optic cable, cinematic light, 35mm lens</textarea>
+        <div class="row"><div><label>Size</label><select id="imgSize" style="width:100%">
+          <option value="1280x720">1280×720</option><option value="1024x1024">1024×1024</option>
+          <option value="832x1216">832×1216 portrait</option><option value="1216x832">1216×832</option></select></div>
+        <div><label>Steps</label><input id="imgSteps" type="number" value="4" style="width:100%"></div>
+        <div><label>Count</label><input id="imgCount" type="number" value="1" min="1" max="4" style="width:100%"></div></div>
+        <label>Seed (-1 random)</label><input id="imgSeed" type="number" value="-1" style="width:100%">
+        <button id="imgGo" style="width:100%;margin-top:16px">Generate image</button>
+        <div class="statusline" id="imgStatus"></div></div>
+      <div class="card result" id="imgResult"><p class="hint">Result appears here.</p></div>
+    </div></div>
+
+    <div class="pane" id="p-character"><div class="grid">
+      <div class="card"><h3>Character — Alba (Z-Image + LoRA)</h3>
+        <p class="hint">Trigger word <b>alba</b> is added automatically.</p>
+        <label>Scene prompt</label><textarea id="charPrompt" rows="4">alba standing in a bright modern office, smiling at the camera, photorealistic, natural light</textarea>
+        <div class="row"><div><label>Size</label><select id="charSize" style="width:100%">
+          <option value="1024x1024">1024×1024</option><option value="832x1216">832×1216 portrait</option>
+          <option value="1280x720">1280×720</option></select></div>
+        <div><label>Steps</label><input id="charSteps" type="number" value="25" style="width:100%"></div></div>
+        <button id="charGo" style="width:100%;margin-top:16px">Generate character</button>
+        <div class="statusline" id="charStatus"></div></div>
+      <div class="card result" id="charResult"><p class="hint">Result appears here.</p></div>
+    </div></div>
+
+    <div class="pane" id="p-animate"><div class="grid">
+      <div class="card"><h3>Animate image → video</h3>
+        <label>Start image</label><input id="animFile" type="file" accept="image/*" style="width:100%">
+        <label>Motion prompt</label><textarea id="animPrompt" rows="3">Slow cinematic push-in, the subject smiles and moves naturally, photorealistic motion</textarea>
+        <label>Engine</label><select id="animEngine" style="width:100%">
+          <option value="a14b-turbo">Wan 2.2 A14B Q6 + LightX2V turbo 4-step (~5 min @480p)</option>
+          <option value="a14b-quality">Wan 2.2 A14B Q6 quality 20-step (~25 min @480p)</option>
+          <option value="wan5b">Wan 2.2 TI2V-5B 24fps</option></select>
+        <div class="row"><div><label>Resolution</label><select id="animRes" style="width:100%">
+          <option value="832x480">832×480</option><option value="1280x720">1280×720</option>
+          <option value="480x832">480×832 portrait</option></select></div>
+        <div><label>Seconds</label><input id="animSecs" type="number" value="5" min="2" max="10" style="width:100%"></div></div>
+        <button id="animGo" style="width:100%;margin-top:16px">Animate</button>
+        <div class="statusline" id="animStatus"></div></div>
+      <div class="card result" id="animResult"><p class="hint">Video appears here. One heavy job runs at a time (ComfyUI queue).</p></div>
+    </div></div>
+
+    <div class="pane" id="p-t2v"><div class="grid">
+      <div class="card"><h3>Text to Video — Wan 2.2 TI2V-5B</h3>
+        <label>Prompt</label><textarea id="t2vPrompt" rows="4">A drone shot flying over a green rice terrace at golden hour, cinematic, photorealistic</textarea>
+        <div class="row"><div><label>Resolution</label><select id="t2vRes" style="width:100%">
+          <option value="1280x704">1280×704</option><option value="832x480">832×480</option></select></div>
+        <div><label>Seconds</label><input id="t2vSecs" type="number" value="5" min="2" max="10" style="width:100%"></div></div>
+        <button id="t2vGo" style="width:100%;margin-top:16px">Generate video</button>
+        <div class="statusline" id="t2vStatus"></div></div>
+      <div class="card result" id="t2vResult"><p class="hint">Video appears here.</p></div>
+    </div></div>
+
+    <div class="pane" id="p-music"><div class="grid">
+      <div class="card"><h3>Music — ACE-Step 1.5 Turbo</h3>
+        <label>Style / tags</label><textarea id="musPrompt" rows="3">Warm lo-fi hip hop, mellow piano, vinyl crackle, relaxed drums</textarea>
+        <label>Lyrics (optional, leave empty for instrumental)</label><textarea id="musLyrics" rows="4"></textarea>
+        <div class="row"><div><label>Seconds</label><input id="musSecs" type="number" value="60" min="10" max="240" style="width:100%"></div>
+        <div><label>BPM</label><input id="musBpm" type="number" value="90" style="width:100%"></div>
+        <div><label>Language</label><select id="musLang" style="width:100%"><option value="en">English</option><option value="id">Indonesian</option></select></div></div>
+        <button id="musGo" style="width:100%;margin-top:16px">Generate music</button>
+        <div class="statusline" id="musStatus"></div></div>
+      <div class="card result" id="musResult"><p class="hint">Audio appears here.</p></div>
+    </div></div>
+
+    <div class="pane" id="p-lipsync"><div class="grid">
+      <div class="card"><h3>Lipsync — Wan 2.2 S2V-14B</h3>
+        <label>Portrait image</label><input id="lipImg" type="file" accept="image/*" style="width:100%">
+        <label>Audio (speech/song)</label><input id="lipAudio" type="file" accept="audio/*" style="width:100%">
+        <label>Prompt</label><textarea id="lipPrompt" rows="2">The person speaks naturally to the camera, expressive facial movement, photorealistic</textarea>
+        <p class="hint">Output is a 77-frame clip (~4.8s @16fps) with your audio attached.</p>
+        <button id="lipGo" style="width:100%;margin-top:12px">Generate lipsync</button>
+        <div class="statusline" id="lipStatus"></div></div>
+      <div class="card result" id="lipResult"><p class="hint">Video appears here.</p></div>
+    </div></div>
+  </section>
+
+  <!-- VOICE -->
+  <section class="view" id="v-voice">
+    <div class="bar"><h2>Voice</h2><select id="voiceModel"></select>
+      <select id="ttsVoice"></select>
+      <label style="margin:0"><input type="checkbox" id="ttsOn" checked> Speak replies</label></div>
+    <div class="pane on center">
+      <p class="hint">Browser speech recognition + browser text-to-speech, brain = local Ollama model.<br>
+      Note: no local TTS engine (Piper) is installed on the server, so voices come from your browser. Mic needs Chrome/Edge and a secure context or localhost.</p>
+      <button id="mic">🎙️</button>
+      <div id="voiceLog" style="max-width:760px;margin:0 auto;text-align:left"></div>
+      <div class="composer" style="max-width:760px;margin:14px auto;border:1px solid var(--line);border-radius:12px">
+        <textarea id="voiceIn" placeholder="…or type here"></textarea><button id="voiceSend">Send</button></div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="view" id="v-gallery">
+    <div class="bar"><h2>Gallery</h2><button class="ghost" id="galRefresh">Refresh</button>
+      <span class="hint">Latest outputs from ComfyUI</span></div>
+    <div class="gal" id="gal"></div>
+  </section>
+
+  <!-- MODELS -->
+  <section class="view" id="v-models">
+    <div class="bar"><h2>Models</h2><button class="ghost" id="modelsRefresh">Refresh</button>
+      <span class="hint" id="gpuLine"></span></div>
+    <div class="pane on" id="modelsBody"></div>
+  </section>
+
+  <!-- STATUS -->
+  <section class="view" id="v-status">
+    <div class="bar"><h2>Status</h2><button class="ghost" id="freeBtn">Free VRAM (unload ComfyUI + stop Betelgeuse/Muse Glimmer)</button>
+      <button class="ghost" id="logoutBtn">Forget token</button></div>
+    <div class="pane on" id="statusBody"></div>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let token=localStorage.getItem('luweb_token')||'';
+const H=()=>({'Content-Type':'application/json','X-LU-Token':token});
+const mediaUrl=p=>'/media/'+p.split('/').map(encodeURIComponent).join('/')+'?token='+encodeURIComponent(token);
+async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{...H(),...(opts.headers||{})}});
+  if(r.status===401){showGate();throw new Error('unauthorized')} return r}
+function showGate(){$('gate').style.display='flex'}
+$('tokenBtn').onclick=async()=>{token=$('tokenIn').value.trim();
+  try{const r=await fetch('/api/status',{headers:{'X-LU-Token':token}});
+    if(r.ok){localStorage.setItem('luweb_token',token);$('gate').style.display='none';init()}
+    else $('gateErr').textContent='Token rejected.'}catch(e){$('gateErr').textContent=''+e}};
+$('logoutBtn').onclick=()=>{localStorage.removeItem('luweb_token');token='';showGate()};
+
+// nav
+document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{
+  document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on'));n.classList.add('on');
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  $('v-'+n.dataset.v).classList.add('on');
+  if(n.dataset.v==='agent'){loadAgentSessions();loadAgentInfo();loadBrainList()}
+  if(n.dataset.v==='gallery')loadGallery();
+  if(n.dataset.v==='models')loadModels();
+  if(n.dataset.v==='status')loadStatus();});
+document.querySelectorAll('#createTabs .tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('#createTabs .tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+  document.querySelectorAll('#v-create .pane').forEach(x=>x.classList.remove('on'));
+  $('p-'+t.dataset.p).classList.add('on');});
+
+// ---------- chat ----------
+let history=JSON.parse(localStorage.getItem('luweb_history')||'[]');
+let aborter=null;
+function md(t){let e=t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  e=e.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre>'+c+'</pre>');
+  e=e.replace(/`([^`]+)`/g,'<code>$1</code>');
+  e=e.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  return e}
+function addMsg(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'user':'ai');
+  d.innerHTML=md(text);$('msgs').appendChild(d);$('msgs').scrollTop=1e9;return d}
+function renderHistory(){$('msgs').innerHTML='';history.forEach(m=>addMsg(m.role,m.content))}
+$('sysBtn').onclick=()=>$('sysBox').style.display=$('sysBox').style.display==='none'?'block':'none';
+$('clearBtn').onclick=()=>{history=[];localStorage.removeItem('luweb_history');renderHistory()};
+let attachData=null; // {name, dataUrl} — vision models only, never stored in history
+function isGlimmer(){return $('chatModel').value.startsWith('llama.cpp:')} // vision backends
+function refreshAttach(){$('attachBtn').style.display=isGlimmer()?'':'none';
+  if(!isGlimmer())clearAttach()}
+function clearAttach(){attachData=null;$('attachFile').value='';
+  $('attachBar').style.display='none'}
+$('attachBtn').onclick=()=>$('attachFile').click();
+$('attachClear').onclick=clearAttach;
+$('attachFile').onchange=()=>{const f=$('attachFile').files[0];if(!f)return;
+  if(!['image/png','image/jpeg','image/webp','image/gif'].includes(f.type)){
+    $('speedStat').textContent='Image must be png/jpeg/webp/gif';return}
+  if(f.size>8*1024*1024){$('speedStat').textContent='Image too large (max 8 MiB)';return}
+  const rd=new FileReader();
+  rd.onload=()=>{attachData={name:f.name,dataUrl:rd.result};
+    $('attachPrev').src=rd.result;
+    $('attachName').textContent=f.name+' ('+fmtSize(f.size)+') — sent to vision model';
+    $('attachBar').style.display='flex'};
+  rd.readAsDataURL(f)};
+async function sendChat(){
+  let text=$('chatIn').value.trim();
+  const img=(isGlimmer()&&attachData)?attachData:null;
+  if(!text&&!img)return;
+  if(!text)text='Jelaskan gambar ini.';
+  $('chatIn').value='';
+  // History keeps a placeholder, never the base64 payload.
+  history.push({role:'user',content:(img?'[gambar terlampir: '+img.name+'] ':'')+text});
+  const ub=addMsg('user',text);
+  if(img){const im=document.createElement('img');im.className='chatimg';
+    im.src=img.dataUrl;ub.prepend(im)}
+  clearAttach();
+  const bubble=addMsg('ai','…');let acc='';
+  const msgs=[{role:'system',content:$('sysPrompt').value},...history];
+  if(img)msgs[msgs.length-1]={role:'user',content:[
+    {type:'text',text:text},
+    {type:'image_url',image_url:{url:img.dataUrl}}]};
+  aborter=new AbortController();$('stopBtn').style.display='';$('sendBtn').disabled=true;
+  try{
+    const r=await api('/api/chat',{method:'POST',signal:aborter.signal,body:JSON.stringify(
+      {model:$('chatModel').value,messages:msgs,stream:true,auto_free:$('autoFree').checked,
+       options:{temperature:parseFloat($('temp').value),num_ctx:parseInt($('ctxSel').value)}})});
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){const{done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});let lines=buf.split('\n');buf=lines.pop();
+      for(const ln of lines){if(!ln.trim())continue;try{const j=JSON.parse(ln);
+        if(j.message&&j.message.content){acc+=j.message.content;bubble.innerHTML=md(acc);
+          $('msgs').scrollTop=1e9}
+        if(j.done&&j.eval_count&&j.eval_duration)
+          $('speedStat').textContent=(j.eval_count/(j.eval_duration/1e9)).toFixed(1)+' tok/s';
+        }catch(e){}}}
+    history.push({role:'assistant',content:acc});
+    localStorage.setItem('luweb_history',JSON.stringify(history.slice(-40)));
+  }catch(e){if(e.name!=='AbortError')bubble.textContent='Error: '+e.message;
+    if(acc)history.push({role:'assistant',content:acc});}
+  $('stopBtn').style.display='none';$('sendBtn').disabled=false;}
+let loadedModels=[];let betelLoaded=false;let glimmerLoaded=false;let qwenLoaded=false;
+function refreshLoadedDot(){const cur=$('chatModel').value;
+  const on=cur.startsWith('betelgeuse:')?betelLoaded
+    :cur.includes('qwensploit')?qwenLoaded
+    :cur.startsWith('llama.cpp:')?glimmerLoaded
+    :loadedModels.some(n=>n===cur||n.startsWith(cur+':')||cur.startsWith(n.split(':')[0]));
+  $('loadedDot').textContent=on?'● loaded':'○ not loaded';
+  $('loadedDot').style.color=on?'var(--acc2)':''}
+$('chatModel').onchange=()=>{refreshLoadedDot();refreshAttach();$('speedStat').textContent=''};
+$('loadBtn').onclick=async()=>{const btn=$('loadBtn');btn.disabled=true;btn.textContent='Loading…';
+  try{const r=await api('/api/load-model',{method:'POST',body:JSON.stringify(
+    {model:$('chatModel').value,num_ctx:parseInt($('ctxSel').value),auto_free:$('autoFree').checked})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'load failed');
+    loadedModels=(j.loaded||[]).map(m=>m.name);
+    if($('chatModel').value.startsWith('betelgeuse:'))betelLoaded=true;
+    if($('chatModel').value.includes('qwensploit'))qwenLoaded=true;
+    else if($('chatModel').value.startsWith('llama.cpp:'))glimmerLoaded=true;
+    refreshLoadedDot();
+    $('speedStat').textContent='loaded in '+j.load_s.toFixed(1)+'s';
+  }catch(e){$('speedStat').textContent='Error: '+e.message}
+  btn.disabled=false;btn.textContent='Load'};
+$('sendBtn').onclick=sendChat;
+$('stopBtn').onclick=()=>aborter&&aborter.abort();
+$('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
+$('imgModel').onchange=e=>{$('imgSteps').value={flux:4,zimage:25,sdxl:4}[e.target.value]};
+
+// ---------- agent ----------
+let agentId=null,agentPoll=null;
+// Hermes needs ctx>=64000 + tool-calling; only these picker models have
+// a ctx-65536 anti-repetition Hermes variant. Others stay LU Native.
+const HERMES_MODELS=new Set(['qwen3-coder:30b',
+ 'huihui_ai/qwen3-coder-abliterated:latest','deepseek-heretic:latest',
+ 'qwen3.6:27b','betelgeuse:qwen4-35b-a3b-abliterated',
+ 'llama.cpp:muse-glimmer-1.5-30b-uncensored',
+ 'llama.cpp:qwensploit-v2-27b-cybersecurity']);
+function syncHermesModels(){const hermes=$('agentEngine').value==='hermes';
+  const sel=$('agentModel');
+  [...sel.options].forEach(o=>{if(!o.dataset.label)o.dataset.label=o.textContent;
+    const ok=HERMES_MODELS.has(o.value);
+    o.disabled=hermes&&!ok;
+    o.textContent=o.dataset.label+(hermes&&!ok?' — Hermes tidak didukung (ctx/tools)'
+      :hermes&&o.value==='llama.cpp:muse-glimmer-1.5-30b-uncensored'?' — Hermes eksperimental':'')});
+  if(hermes&&sel.selectedOptions[0]&&sel.selectedOptions[0].disabled)
+    sel.value='qwen3-coder:30b';
+  sel.title=hermes?'Model Hermes (ctx 65536, anti-repetisi); yang nonaktif ctx/tools-nya tidak cukup — pakai LU Native':'Model agent';}
+$('agentEngine').onchange=syncHermesModels;
+function mcpModes(){return{kali:$('mcpKali').checked,devops:$('mcpDevops').checked,
+  mikrotik:$('mcpMikrotik').checked}}
+function toolModeLabel(m){m=m||mcpModes();const on=[];
+  if(m.kali)on.push('🛡 Kali');if(m.devops)on.push('🛠 DevOps');
+  if(m.mikrotik)on.push('📡 MikroTik');
+  return on.length?'MCP: '+on.join(' + '):'⚡ Agent langsung (tanpa MCP)'}
+function syncToolMode(){const m=mcpModes();
+  localStorage.setItem('luweb_agent_mcp_modes',JSON.stringify(m));
+  $('toolModeInfo').textContent='Mode aktif: '+toolModeLabel(m)+
+    ' · berlaku LU Native & Hermes, tersimpan di browser ini.'}
+try{const saved=JSON.parse(localStorage.getItem('luweb_agent_mcp_modes')||'null');
+  if(saved){$('mcpKali').checked=saved.kali!==false;
+    $('mcpDevops').checked=saved.devops!==false;
+    $('mcpMikrotik').checked=saved.mikrotik!==false}
+  else if(localStorage.getItem('luweb_agent_tool_mode')==='direct'){
+    $('mcpKali').checked=false;$('mcpDevops').checked=false;$('mcpMikrotik').checked=false}
+}catch(e){}
+['mcpKali','mcpDevops','mcpMikrotik'].forEach(id=>$(id).onchange=syncToolMode);
+syncToolMode();
+$('agentAuto').onchange=e=>{$('agentAutoLbl').className=e.target.checked?'autoOn':'';
+  $('agentAutoLbl').textContent=e.target.checked?'⚠ AUTO-APPROVE ON — fully autonomous':'Auto-approve (autonomous)'};
+$('agentSideToggle').onclick=()=>{const el=$('agentSide');el.classList.toggle('hide');
+  localStorage.setItem('luweb_agent_side',el.classList.contains('hide')?'hide':'show')};
+if(localStorage.getItem('luweb_agent_side')==='hide')$('agentSide').classList.add('hide');
+async function loadAgentInfo(){try{const r=await api('/api/agent/info');const j=await r.json();
+  const h=j.hermes||{};
+  $('hermesPanel').innerHTML='<h3>☤ Hermes engine</h3><p class="hint">Container <b>'+(h.container||'lu-hermes')+
+    '</b>: '+(h.running?'✅ API jalan':'❌ API mati')+' · '+(h.api||'127.0.0.1:8642')+
+    ' · commit '+(h.commit||'-')+'<br>Skills: '+(h.skills??'-')+' · Cron jobs: '+(h.cron_jobs??'-')+
+    '<br>Model: '+((h.models||[]).join(' · '))+
+    '<br>Memory: '+(h.memory||'-')+'<br>Gateway messaging: '+(h.gateway_messaging||'off')+
+    (h.unsupported?'<br>Tidak didukung Hermes: '+h.unsupported:'')+
+    '<br>Pilih engine <b>Hermes</b> di header + model yang aktif (ctx 65536, anti-repetisi), lalu Run.</p>';
+  $('agentInfo').textContent='workspace: '+j.workspace;
+  const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const k=j.kali||{};
+  $('kaliPanel').innerHTML='<h3>🛡 Security skills + Kali MCP</h3>'+
+    '<p class="hint">Skills ('+(j.skills||[]).length+'): '+((j.skills||[]).map(esc).join(', ')||'none')+'</p>'+
+    '<p class="hint">Kali container <b>'+esc(k.container||'lu-kali')+'</b>: '+(k.running?'running':'stopped')+
+    ' · API '+esc(k.api||'127.0.0.1:5000')+' · health '+(k.health?'✅ OK':'❌ down')+'</p>'+
+    ((j.context)?'<p class="hint">Agent ctx: Qwensploit '+j.context.qwensploit_ctx+' · Betelgeuse '+j.context.betelgeuse_ctx+' · Ollama '+j.context.ollama_agent_ctx+' · Glimmer '+j.context.glimmer_ctx+' (tight) · '+esc(j.context.compaction)+'</p>':'')+
+    '<p class="hint">Kali tools: '+((k.tools||[]).map(t=>esc(t.name)+(t.intrusive?' ⚠approval':'')).join(', '))+'</p>';
+  const dv=j.devops_mcp||{}, mt=j.mikrotik_mcp||{};
+  $('devopsPanel').innerHTML='<h3>🛠 DevOps MCP</h3><p class="hint">'+
+    (dv.ok?'✅ jalan':'❌ mati')+' · 127.0.0.1:8643 · '+(dv.tools??'-')+
+    ' tool (read auto, write ⚠approval: '+esc((dv.write_tools||[]).join(', '))+')</p>';
+  $('mikrotikInfo').innerHTML=(mt.ok?'✅ jalan':'❌ mati')+
+    ' · 127.0.0.1:8644 · '+(mt.tools??'-')+' tool · '+(mt.devices??0)+
+    ' device terkonfigurasi · write ⚠approval: '+esc((mt.write_tools||[]).join(', '));
+  loadMikrotikDevices();
+}catch(e){}}
+async function loadMikrotikDevices(){try{
+  const r=await api('/api/agent/mikrotik/devices');const j=await r.json();
+  const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  $('mikrotikDevices').innerHTML=(j.devices||[]).map(d=>
+    '<p class="hint"><b>'+esc(d.name)+'</b> '+esc(d.scheme)+'://'+esc(d.host)+':'+d.port+
+    ' user '+esc(d.username)+' · TLS verify '+(d.verify_tls?'on':'off')+
+    ' <button class="ghost" onclick="mtTest(\''+esc(d.name)+'\')">Test</button>'+
+    ' <button class="ghost" onclick="mtEdit(\''+esc(d.name)+'\',\''+esc(d.host)+'\','+d.port+',\''+esc(d.username)+'\',\''+esc(d.scheme)+'\','+d.verify_tls+')">Edit</button>'+
+    ' <button class="danger" onclick="mtDelete(\''+esc(d.name)+'\')">Hapus</button></p>').join('')
+    ||'<p class="hint">Belum ada device. Tambah di bawah, lalu Test.</p>';
+}catch(e){$('mtStatus').textContent='Error: '+e.message}}
+window.mtTest=async name=>{$('mtStatus').textContent='test '+name+'…';
+  try{const r=await api('/api/agent/mikrotik/devices/'+encodeURIComponent(name)+'/test',
+    {method:'POST',body:'{}'});const j=await r.json();
+    $('mtStatus').textContent=j.ok?('✔ '+name+' '+j.board+' RouterOS '+j.version+' uptime '+j.uptime)
+      :('❌ '+name+': '+j.error)}catch(e){$('mtStatus').textContent='Error: '+e.message}};
+window.mtEdit=(name,host,port,user,scheme,verify)=>{$('mtName').value=name;
+  $('mtHost').value=host;$('mtPort').value=port;$('mtUser').value=user;
+  $('mtScheme').value=scheme;$('mtVerify').checked=!!verify;$('mtPass').value='';
+  $('mtStatus').textContent='edit '+name+' — password kosong = tidak berubah'};
+window.mtDelete=async name=>{if(!confirm('Hapus device '+name+'?'))return;
+  await api('/api/agent/mikrotik/devices/'+encodeURIComponent(name),{method:'DELETE'});
+  $('mtStatus').textContent='✔ '+name+' dihapus';loadMikrotikDevices()};
+$('mtReload').onclick=loadMikrotikDevices;
+$('mtSave').onclick=async()=>{const body={name:$('mtName').value.trim(),
+  host:$('mtHost').value.trim(),port:+$('mtPort').value||undefined,
+  username:$('mtUser').value.trim(),password:$('mtPass').value,
+  scheme:$('mtScheme').value,verify_tls:$('mtVerify').checked};
+  try{const r=await api('/api/agent/mikrotik/devices',
+    {method:'POST',body:JSON.stringify(body)});const j=await r.json();
+    if(!r.ok)throw new Error(j.error||'save failed');
+    $('mtPass').value='';$('mtStatus').textContent='✔ device '+j.device.name+' tersimpan';
+    loadMikrotikDevices();loadAgentInfo()}
+  catch(e){$('mtStatus').textContent='Error: '+e.message}};
+async function loadBrainList(){try{const r=await api('/api/agent/brain');const j=await r.json();
+  const cur=$('brainFile').value;
+  $('brainFile').innerHTML=j.files.map(f=>`<option value="${f.file}">${f.file}${f.protected?' 🔒':''} (${f.size} B)</option>`).join('');
+  if(cur&&j.files.some(f=>f.file===cur))$('brainFile').value=cur;
+  await loadBrainFile()}catch(e){$('brainStatus').textContent='Brain error: '+e.message}}
+async function loadBrainFile(){const f=$('brainFile').value;if(!f)return;
+  try{const r=await api('/api/agent/brain/'+f);const j=await r.json();
+    if(!r.ok)throw new Error(j.error||'load failed');
+    $('brainContent').value=j.content||'';
+    $('brainMeta').textContent=j.size+' byte · diubah '+
+      (j.modified?new Date(j.modified*1000).toLocaleString('id-ID'):'-')+
+      (j.protected?' · 🔒 agent write = approval':'');
+    $('brainStatus').textContent=''}catch(e){$('brainStatus').textContent='Error: '+e.message}}
+$('brainFile').onchange=loadBrainFile;
+$('brainReload').onclick=loadBrainList;
+$('brainSave').onclick=async()=>{const f=$('brainFile').value;
+  $('brainSave').disabled=true;
+  try{const r=await api('/api/agent/brain/'+f,{method:'PUT',
+      body:JSON.stringify({content:$('brainContent').value})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'save failed');
+    $('brainStatus').textContent='✔ tersimpan '+j.size+' byte (backup dibuat)';
+    await loadBrainList()}catch(e){$('brainStatus').textContent='Error: '+e.message}
+  $('brainSave').disabled=false};
+$('brainSearchBtn').onclick=async()=>{const q=$('brainSearchQ').value.trim();if(!q)return;
+  $('brainSearchOut').textContent='mencari…';
+  try{const r=await api('/api/agent/memory/search?q='+encodeURIComponent(q));
+    const j=await r.json();$('brainSearchOut').textContent=j.result||''}
+  catch(e){$('brainSearchOut').textContent='Error: '+e.message}};
+$('brainSearchQ').addEventListener('keydown',e=>{if(e.key==='Enter')$('brainSearchBtn').click()});
+async function loadAgentSessions(){try{const r=await api('/api/agent/sessions');const j=await r.json();
+  $('agentSessions').innerHTML='<option value="">— past sessions —</option>'+
+    j.sessions.map(s=>`<option value="${s.id}">${new Date(s.created*1000).toLocaleString('id-ID')} · ${s.status} · ${s.task.replace(/</g,'&lt;')}</option>`).join('');
+}catch(e){}}
+$('agentSessions').onchange=async e=>{if(!e.target.value)return;agentId=e.target.value;
+  const r=await api('/api/agent/session/'+agentId);renderAgent(await r.json())};
+function evHtml(ev){
+  const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  if(ev.type==='tool_call')return `<div class="ev tool"><span class="tag">step ${ev.step} · tool call</span><br><b>${esc(ev.tool)}</b><pre>${esc(JSON.stringify(ev.args,null,1))}</pre></div>`;
+  if(ev.type==='tool_result')return `<div class="ev result"><span class="tag">step ${ev.step} · ${esc(ev.tool)} result (${esc(ev.decision)})</span><pre>${esc(ev.text)}</pre></div>`;
+  if(ev.type==='approval')return `<div class="ev approval"><span class="tag">⚠ approval needed — tombol di bar paling bawah ↓</span><br><b>${esc(ev.tool)}</b><pre>${esc(JSON.stringify(ev.args,null,1))}</pre></div>`;
+  if(ev.type==='final')return `<div class="ev final"><span class="tag">final answer</span><br>${md(ev.text||'')}</div>`;
+  if(ev.type==='compaction')return `<div class="ev"><span class="tag">step ${ev.step} · context</span><br>${esc(ev.text)}</div>`;
+  if(ev.type==='brain')return `<div class="ev"><span class="tag">🧠 brain</span><br>${esc(ev.text)}</div>`;
+  if(ev.type==='error')return `<div class="ev error"><span class="tag">error</span><br>${esc(ev.text)}</div>`;
+  if(ev.type==='thinking')return `<div class="ev"><span class="tag">step ${ev.step} · thinking</span><br>${md(ev.text||'')}</div>`;
+  return `<div class="ev"><span class="tag">${esc(ev.type)}</span><br>${esc(ev.text)}</div>`}
+function renderAgent(s){
+  $('agentState').textContent=`${s.id} · ${s.status} · step ${s.steps}/${s.max_steps} · ${s.model}`+
+    ' · '+(s.engine||'native')+
+    ' · '+toolModeLabel({kali:s.use_kali_mcp!==false,
+      devops:s.use_devops_mcp!==false,mikrotik:s.use_mikrotik_mcp!==false})+
+    (s.auto_approve?' · AUTO-APPROVE':' · approval mode');
+  $('agentTrace').innerHTML=s.events.map(evHtml).join('');
+  $('agentTrace').scrollTop=1e9;
+  const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const pend=s.status==='waiting_approval'?[...s.events].reverse().find(e=>e.type==='approval'):null;
+  if(pend){$('agentApprovalInfo').innerHTML='⚠ <b>Approval needed:</b> '+esc(pend.tool)+
+      '<pre>'+esc(JSON.stringify(pend.args,null,1))+'</pre>';
+    $('agentApproveBtn').disabled=false;$('agentRejectBtn').disabled=false;
+    $('agentApprovalBar').classList.add('show')}
+  else $('agentApprovalBar').classList.remove('show');
+  const running=['running','waiting_approval'].includes(s.status);
+  $('agentStop').style.display=running?'':'none';
+  $('agentRun').disabled=running;
+  if(!running&&agentPoll){clearInterval(agentPoll);agentPoll=null;loadAgentSessions()}}
+async function pollAgent(){if(!agentId)return;
+  try{const r=await api('/api/agent/session/'+agentId);renderAgent(await r.json())}catch(e){}}
+window.agentApprove=async ok=>{$('agentApproveBtn').disabled=true;$('agentRejectBtn').disabled=true;
+  await api('/api/agent/session/'+agentId+'/approve',
+  {method:'POST',body:JSON.stringify({approved:ok})});pollAgent()};
+$('agentRun').onclick=async()=>{
+  const task=$('agentTask').value.trim();if(!task)return;
+  $('agentTrace').innerHTML='';$('agentRun').disabled=true;
+  try{const r=await api('/api/agent/run',{method:'POST',body:JSON.stringify(
+    {task,model:$('agentModel').value,max_steps:+$('agentSteps').value,
+     engine:$('agentEngine').value,
+     use_kali_mcp:$('mcpKali').checked,use_devops_mcp:$('mcpDevops').checked,
+     use_mikrotik_mcp:$('mcpMikrotik').checked,
+     auto_approve:$('agentAuto').checked})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'run failed');
+    agentId=j.id;await pollAgent();
+    if(agentPoll)clearInterval(agentPoll);
+    agentPoll=setInterval(pollAgent,1500);
+  }catch(e){$('agentState').textContent='Error: '+e.message;$('agentRun').disabled=false}};
+$('agentStop').onclick=async()=>{if(agentId)
+  await api('/api/agent/session/'+agentId+'/stop',{method:'POST',body:'{}'});pollAgent()};
+$('agentAuditBtn').onclick=async()=>{const box=$('agentAudit');
+  if(box.style.display!=='none'){box.style.display='none';return}
+  const r=await api('/api/agent/audit');const j=await r.json();
+  const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  box.innerHTML='<div class="card"><h3>Audit log (latest first)</h3><table>'+
+    j.entries.map(e=>`<tr><td>${new Date(e.ts*1000).toLocaleString('id-ID')}</td>
+      <td>${esc(e.tool)}</td><td>${esc(e.decision)}</td>
+      <td style="word-break:break-all">${esc(e.args)}</td></tr>`).join('')+'</table></div>';
+  box.style.display='block'};
+
+// ---------- generate ----------
+async function uploadFile(file){const buf=await file.arrayBuffer();let bin='';
+  const bytes=new Uint8Array(buf);for(let i=0;i<bytes.length;i+=32768)
+    bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+  const r=await api('/api/upload',{method:'POST',body:JSON.stringify({name:file.name,data_base64:btoa(bin)})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'upload failed');return j.filename}
+function showResult(el,files){el.innerHTML=files.map(f=>{const u=mediaUrl(f.path);
+  const ext=f.filename.split('.').pop().toLowerCase();
+  if(['mp4','webm','mov'].includes(ext))return `<video controls autoplay loop src="${u}"></video><p class="hint"><a href="${u}" download style="color:var(--acc2)">Download ${f.filename}</a></p>`;
+  if(['mp3','wav','flac','ogg'].includes(ext))return `<audio controls autoplay src="${u}"></audio><p class="hint"><a href="${u}" download style="color:var(--acc2)">Download ${f.filename}</a></p>`;
+  return `<img src="${u}"><p class="hint"><a href="${u}" download style="color:var(--acc2)">Download ${f.filename}</a></p>`}).join('')}
+async function runJob(payload,statusEl,resultEl,btn){
+  btn.disabled=true;const t0=Date.now();
+  try{
+    statusEl.textContent='Submitting…';
+    const r=await api('/api/generate',{method:'POST',body:JSON.stringify(payload)});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'submit failed');
+    statusEl.textContent=`Queued (ahead: ${j.queue_ahead})…`;
+    while(true){await new Promise(s=>setTimeout(s,3000));
+      const jr=await api('/api/job/'+j.prompt_id);const jj=await jr.json();
+      const el=((Date.now()-t0)/1000).toFixed(0);
+      if(jj.state==='done'){statusEl.textContent=`Done in ${el}s ✓`;showResult(resultEl,jj.files);break}
+      if(jj.state==='error')throw new Error('ComfyUI execution error — check server log');
+      statusEl.textContent=`${jj.state}… ${el}s elapsed`;}
+  }catch(e){statusEl.textContent='Error: '+e.message}
+  btn.disabled=false;}
+const wh=id=>{const[a,b]=$(id).value.split('x').map(Number);return{width:a,height:b}};
+$('imgGo').onclick=()=>runJob({lane:'image',model:$('imgModel').value,prompt:$('imgPrompt').value,
+  ...wh('imgSize'),steps:+$('imgSteps').value,count:+$('imgCount').value,seed:+$('imgSeed').value},
+  $('imgStatus'),$('imgResult'),$('imgGo'));
+$('charGo').onclick=()=>{let p=$('charPrompt').value;if(!/alba/i.test(p))p='alba, '+p;
+  runJob({lane:'character',model:'character',prompt:p,...wh('charSize'),steps:+$('charSteps').value,seed:-1},
+  $('charStatus'),$('charResult'),$('charGo'))};
+$('animGo').onclick=async()=>{const f=$('animFile').files[0];
+  if(!f){$('animStatus').textContent='Pick a start image first.';return}
+  $('animStatus').textContent='Uploading…';
+  try{const name=await uploadFile(f);
+    runJob({lane:'animate',engine:$('animEngine').value,image:name,prompt:$('animPrompt').value,
+      ...wh('animRes'),seconds:+$('animSecs').value,seed:-1},$('animStatus'),$('animResult'),$('animGo'));
+  }catch(e){$('animStatus').textContent='Error: '+e.message}};
+$('t2vGo').onclick=()=>runJob({lane:'t2v',prompt:$('t2vPrompt').value,...wh('t2vRes'),
+  seconds:+$('t2vSecs').value,seed:-1},$('t2vStatus'),$('t2vResult'),$('t2vGo'));
+$('musGo').onclick=()=>runJob({lane:'music',prompt:$('musPrompt').value,lyrics:$('musLyrics').value,
+  seconds:+$('musSecs').value,bpm:+$('musBpm').value,language:$('musLang').value,seed:-1},
+  $('musStatus'),$('musResult'),$('musGo'));
+$('lipGo').onclick=async()=>{const fi=$('lipImg').files[0],fa=$('lipAudio').files[0];
+  if(!fi||!fa){$('lipStatus').textContent='Pick portrait + audio first.';return}
+  $('lipStatus').textContent='Uploading…';
+  try{const image=await uploadFile(fi),audio=await uploadFile(fa);
+    runJob({lane:'lipsync',image,audio,prompt:$('lipPrompt').value,width:640,height:640,seed:-1},
+      $('lipStatus'),$('lipResult'),$('lipGo'));
+  }catch(e){$('lipStatus').textContent='Error: '+e.message}};
+
+// ---------- voice ----------
+function fillVoices(){const vs=speechSynthesis.getVoices();
+  $('ttsVoice').innerHTML=vs.map((v,i)=>`<option value="${i}">${v.name} (${v.lang})</option>`).join('')}
+if('speechSynthesis' in window){fillVoices();speechSynthesis.onvoiceschanged=fillVoices}
+function speak(t){if(!$('ttsOn').checked||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[*`#]/g,''));
+  const v=speechSynthesis.getVoices()[+$('ttsVoice').value];if(v)u.voice=v;speechSynthesis.speak(u)}
+async function voiceAsk(text){if(!text)return;
+  $('voiceLog').innerHTML+=`<div class="msg user" style="margin:8px 0">${md(text)}</div>`;
+  const bubble=document.createElement('div');bubble.className='msg ai';bubble.textContent='…';
+  $('voiceLog').appendChild(bubble);let acc='';
+  try{const r=await api('/api/chat',{method:'POST',body:JSON.stringify(
+      {model:$('voiceModel').value,stream:true,messages:[
+        {role:'system',content:'You are a friendly voice assistant. Answer briefly, in plain spoken language, no markdown.'},
+        {role:'user',content:text}]})});
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){const{done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});let lines=buf.split('\n');buf=lines.pop();
+      for(const ln of lines){if(!ln.trim())continue;try{const j=JSON.parse(ln);
+        if(j.message&&j.message.content){acc+=j.message.content;bubble.textContent=acc}}catch(e){}}}
+    speak(acc);
+  }catch(e){bubble.textContent='Error: '+e.message}}
+$('voiceSend').onclick=()=>{voiceAsk($('voiceIn').value.trim());$('voiceIn').value=''};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const rec=new SR();rec.lang='id-ID';rec.interimResults=false;let live=false;
+  $('mic').onclick=()=>{if(live){rec.stop()}else{try{rec.start()}catch(e){}}};
+  rec.onstart=()=>{live=true;$('mic').classList.add('live')};
+  rec.onend=()=>{live=false;$('mic').classList.remove('live')};
+  rec.onresult=e=>voiceAsk(e.results[0][0].transcript);
+  rec.onerror=e=>{live=false;$('mic').classList.remove('live');
+    $('voiceLog').innerHTML+=`<p class="hint">Mic error: ${e.error} (needs Chrome + secure context)</p>`};
+}else{$('mic').disabled=true;$('mic').title='Speech recognition not supported in this browser'}
+
+// ---------- gallery / models / status ----------
+const fmtSize=b=>b>1e9?(b/1e9).toFixed(2)+' GB':b>1e6?(b/1e6).toFixed(1)+' MB':(b/1e3).toFixed(0)+' KB';
+async function loadGallery(){try{const r=await api('/api/gallery');const j=await r.json();
+  $('gal').innerHTML=j.items.map(it=>{const u=mediaUrl(it.path);
+    const media=it.kind==='video'?`<video controls preload="metadata" src="${u}"></video>`
+      :it.kind==='audio'?`<audio controls src="${u}"></audio>`:`<img loading="lazy" src="${u}">`;
+    return `<div class="item">${media}<div class="meta">${it.path}<br>${fmtSize(it.size)} · ${new Date(it.mtime*1000).toLocaleString('id-ID')}</div></div>`}).join('')
+    ||'<p class="hint">No outputs yet.</p>'}catch(e){}}
+$('galRefresh').onclick=loadGallery;
+async function loadModels(){try{const r=await api('/api/models');const j=await r.json();
+  if(j.gpu)$('gpuLine').textContent=`${j.gpu.name} · VRAM ${j.gpu.vram_used_mib}/${j.gpu.vram_total_mib} MiB · ${j.gpu.temp_c}°C`;
+  let html='<div class="card"><h3>Betelgeuse (chat, expert-streaming MoE)</h3><table><tr><th>Model</th><th>Size</th><th>Status</th></tr>'+
+    (j.betelgeuse||[]).map(m=>`<tr><td>${m.label}</td><td>${fmtSize(m.size)}</td><td>${m.loaded?'<span class="badge">loaded</span>':'<span class="badge off">idle (starts on first chat)</span>'}</td></tr>`).join('')+'</table>'+
+    '<p class="hint">Qwen4-35B-A3B abliterated UD-IQ4_XS + Sagittarius-A draft. Switching to Ollama chat or ComfyUI generate stops Betelgeuse to free VRAM; it restarts automatically on next use.</p></div>';
+  html+='<div class="card" style="margin-top:14px"><h3>Muse Glimmer (chat + vision, llama.cpp)</h3><table><tr><th>Model</th><th>Size</th><th>Status</th></tr>'+
+    (j.muse_glimmer||[]).map(m=>`<tr><td>${m.label}</td><td>${fmtSize(m.size)}</td><td>${m.loaded?'<span class="badge">loaded</span>':'<span class="badge off">idle (starts on first chat)</span>'}</td></tr>`).join('')+'</table>'+
+    '<p class="hint">IQ4_XS + BF16 vision projector, ctx 8192, reasoning effort low. Attach an image with the 📎 button in Chat. Switching to Ollama/Betelgeuse chat or ComfyUI generate stops it to free VRAM; it restarts automatically on next use.</p></div>';
+  html+='<div class="card" style="margin-top:14px"><h3>Qwensploit (security chat + vision, llama.cpp)</h3><table><tr><th>Model</th><th>Size</th><th>Status</th></tr>'+
+    (j.qwensploit||[]).map(m=>`<tr><td>${m.label}</td><td>${fmtSize(m.size)}</td><td>${m.loaded?'<span class="badge">loaded</span>':'<span class="badge off">idle (starts on first chat)</span>'}</td></tr>`).join('')+'</table>'+
+    '<p class="hint">Qwensploit V2 27B CyberSecurity IQ4_XS + BF16 vision projector, ctx 32768, reasoning effort low. Attach an image with the 📎 button in Chat. Switching models stops it to free VRAM; it restarts automatically on next use.</p></div>';
+  html+='<div class="card" style="margin-top:14px"><h3>Ollama (chat)</h3><table><tr><th>Model</th><th>Size</th><th>Status</th></tr>'+
+    j.ollama.map(m=>`<tr><td>${m.name}</td><td>${fmtSize(m.size)}</td><td>${m.loaded?'<span class="badge">loaded</span>':'<span class="badge off">idle</span>'}</td></tr>`).join('')+'</table></div>';
+  for(const[cat,files]of Object.entries(j.comfy)){if(!files.length)continue;
+    html+=`<div class="card" style="margin-top:14px"><h3>ComfyUI · ${cat}</h3><table>`+
+      files.map(f=>`<tr><td>${f.name}</td><td>${fmtSize(f.size)}</td></tr>`).join('')+'</table></div>'}
+  $('modelsBody').innerHTML=html}catch(e){}}
+$('modelsRefresh').onclick=loadModels;
+async function loadStatus(){try{const r=await api('/api/status');const j=await r.json();
+  const dot=b=>b?'<span class="badge">online</span>':'<span class="badge off">offline</span>';
+  $('statusBody').innerHTML=`<div class="card"><table>
+    <tr><td>LU Web</td><td>v${j.lu_web_version}</td><td>${dot(true)}</td></tr>
+    <tr><td>ComfyUI</td><td>v${j.comfyui.version||'?'} · queue running ${j.comfyui.queue_running}, pending ${j.comfyui.queue_pending}</td><td>${dot(j.comfyui.ok)}</td></tr>
+    <tr><td>Ollama</td><td>v${j.ollama.version||'?'} · loaded: ${(j.ollama.loaded||[]).map(m=>m.name).join(', ')||'none'}</td><td>${dot(j.ollama.ok)}</td></tr>
+    <tr><td>Betelgeuse</td><td>${j.betelgeuse?j.betelgeuse.model:'?'} · service ${j.betelgeuse&&j.betelgeuse.service?'running':'stopped (auto-start on chat)'}</td><td>${dot(j.betelgeuse&&j.betelgeuse.ok)}</td></tr>
+    <tr><td>Muse Glimmer</td><td>${j.muse_glimmer?j.muse_glimmer.model:'?'} · service ${j.muse_glimmer&&j.muse_glimmer.service?'running':'stopped (auto-start on chat)'}</td><td>${dot(j.muse_glimmer&&j.muse_glimmer.ok)}</td></tr>
+    <tr><td>Qwensploit</td><td>${j.qwensploit?j.qwensploit.model:'?'} · service ${j.qwensploit&&j.qwensploit.service?'running':'stopped (auto-start on chat)'}</td><td>${dot(j.qwensploit&&j.qwensploit.ok)}</td></tr>
+    <tr><td>Kali MCP</td><td>container ${j.kali_mcp?j.kali_mcp.container_name:'lu-kali'} ${j.kali_mcp&&j.kali_mcp.container?'running':'stopped'} · API ${j.kali_mcp?j.kali_mcp.api:'127.0.0.1:5000'} (localhost only) · ${(j.kali_mcp&&j.kali_mcp.tools||[]).length} tools</td><td>${dot(j.kali_mcp&&j.kali_mcp.ok)}</td></tr>
+    <tr><td>LU Desktop (VNC)</td><td>original GUI, untouched</td><td>${dot(j.lu_desktop)}</td></tr>
+    ${j.gpu?`<tr><td>GPU</td><td>${j.gpu.name} · VRAM ${j.gpu.vram_used_mib}/${j.gpu.vram_total_mib} MiB · util ${j.gpu.util_pct}% · ${j.gpu.temp_c}°C · ${j.gpu.power_w} W</td><td></td></tr>`:''}
+    </table></div>`;
+  loadedModels=(j.ollama.loaded||[]).map(m=>m.name);
+  betelLoaded=!!(j.betelgeuse&&j.betelgeuse.ok);
+  glimmerLoaded=!!(j.muse_glimmer&&j.muse_glimmer.ok);
+  qwenLoaded=!!(j.qwensploit&&j.qwensploit.ok);refreshLoadedDot();
+  if(j.gpu)$('sideStat').innerHTML=`GPU ${j.gpu.temp_c}°C · VRAM ${(j.gpu.vram_used_mib/1024).toFixed(1)}/${(j.gpu.vram_total_mib/1024).toFixed(0)} GB<br>Comfy queue: ${j.comfyui.queue_running}+${j.comfyui.queue_pending}`;
+}catch(e){}}
+$('freeBtn').onclick=async()=>{await api('/api/free',{method:'POST',body:'{}'});
+  setTimeout(loadStatus,1500)};
+
+async function init(){
+  try{const r=await api('/api/models');const j=await r.json();
+    const opts=(j.muse_glimmer||[]).map(m=>`<option value="${m.name}">${m.label}</option>`).join('')
+      +(j.qwensploit||[]).map(m=>`<option value="${m.name}">${m.label}</option>`).join('')
+      +(j.betelgeuse||[]).map(m=>`<option value="${m.name}">${m.label}</option>`).join('')
+      +j.ollama.map(m=>`<option>${m.name}</option>`).join('');
+    $('chatModel').innerHTML=opts;$('voiceModel').innerHTML=opts;refreshAttach();
+    $('agentModel').innerHTML=j.ollama.map(m=>`<option>${m.name}</option>`).join('')
+      +(j.betelgeuse||[]).map(m=>`<option value="${m.name}">${m.label}</option>`).join('')
+      +(j.muse_glimmer||[]).map(m=>`<option value="${m.name}">${m.label}</option>`).join('')
+      +(j.qwensploit||[]).map(m=>`<option value="${m.name}">${m.label}</option>`).join('');
+    if(j.ollama.some(m=>m.name==='qwen3-coder:30b'))$('agentModel').value='qwen3-coder:30b';
+    syncHermesModels();
+    const pref=j.ollama.find(m=>m.name.startsWith('dolphin3'))||j.ollama[0];
+    if(pref){$('chatModel').value=pref.name;$('voiceModel').value=pref.name}
+  }catch(e){}
+  renderHistory();loadStatus();setInterval(loadStatus,15000);}
+if(token){fetch('/api/status',{headers:{'X-LU-Token':token}}).then(r=>{
+  if(r.ok)init();else showGate()}).catch(showGate)}else showGate();
+</script>
+</body>
+</html>

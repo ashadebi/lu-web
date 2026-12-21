@@ -1,0 +1,11 @@
+[Unit]
+Description=Qwen4-35B-A3B abliterated ctx65536 for Hermes (localhost only)
+After=network.target
+
+[Service]
+ExecStart=/opt/betelgeuse-hermes/run-server.sh
+Restart=no
+Environment=TZ=Asia/Jakarta
+
+[Install]
+WantedBy=multi-user.target
