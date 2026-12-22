@@ -94,14 +94,14 @@ After=network-online.target
 Environment=LU_BIND=192.168.1.10:8190
 Environment=OLLAMA_URL=http://127.0.0.1:11434
 Environment=COMFY_URL=http://127.0.0.1:8188
-ExecStart=/bin/sh -c 'LU_TOKEN=$(cat /root/lu-web-token.txt) exec /opt/lu-web/lu-web'
+ExecStart=/bin/sh -c 'LU_TOKEN=$(cat /path/to/lu-web-token.txt) exec /opt/lu-web/lu-web'
 Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-Store the token in a root-only file (`chmod 600 /root/lu-web-token.txt`).
+Store the token in a root-only file (`chmod 600 /path/to/lu-web-token.txt`).
 
 ### Environment variables
 

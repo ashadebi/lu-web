@@ -6,7 +6,7 @@
 # 0.5, DRY 0.8, reasoning budget 2048, max 6144 predicted tokens/turn,
 # reasoning not preserved. Measured VRAM ~18.2/20.5GB at ctx 65536.
 export TZ=Asia/Jakarta
-export XDG_DATA_HOME=/media/RAID/betelgeuse-data
+export XDG_DATA_HOME=/opt/betelgeuse-data
 exec /opt/betelgeuse/bin/bel-server -m /opt/models/qwen4/Qwen4-35B-A3B-abliterated-UD-IQ4_XS-00001-of-00002.gguf \
  -c 65536 -t 32 --host 127.0.0.1 --port 8195 -fa on -ctk q4_0 -ctv q4_0 \
  -b 512 -ub 512 --moe-cache-mib 8192 --moe-cache-cpu-share 0 \

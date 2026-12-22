@@ -2718,7 +2718,7 @@ async fn run_tool(app: &Arc<App>, run: &Arc<AgentRun>, name: &str, args: &Value)
             "ERROR: image generation timed out (600s)".into()
         }
         "system_info" => {
-            let disk = std::process::Command::new("df").args(["-h", "/", "/media/RAID"])
+            let disk = std::process::Command::new("df").args(["-h", "/", "/opt/models"])
                 .output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
             let mem = std::process::Command::new("free").arg("-h")
                 .output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
